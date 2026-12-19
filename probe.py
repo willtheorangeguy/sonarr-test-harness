@@ -15,7 +15,7 @@ def ready():
 def bootstrap():
     status = wait(ready)
     print(json.dumps({'version':status['version'],'name':status['appName'],'arch':os.uname().machine}))
-    assert status['version'].startswith(VERSION), status['version']
+    assert status['version']==VERSION, status['version']
     try:
         api('system/status',token='bad')
     except HTTPError as exc:
@@ -47,13 +47,19 @@ def seed():
     series, = api('series')
     assert series['tvdbId']==990001 and series['seasons'][0]['seasonNumber']==1
     path=Path(series['path'])/'Quartz Meadow S01E01 HDTV-720p.mkv'
-    media(path)
+    if len(sys.argv)>2 and not (exchange/'event.json').exists():
+        from delivery import import_file
+        source=Path('/data/staging')/path.name
+        media(source)
+        import_file(command,series,source,next(e for e in api('episode?seriesId='+str(series['id'])) if e['episodeNumber']==1))
+    elif not (exchange/'event.json').exists():
+        media(path)
     sid=series['id']
     command('RescanSeries',seriesId=sid)
     a,b=sorted(api(f'episode?seriesId={sid}'),key=lambda e:e['episodeNumber'])
     assert a['hasFile'] and not b['hasFile'] and b['monitored']
     f=api('episodefile/'+str(a['episodeFileId']))
-    assert f['path']==str(path)
+    assert Path(f['path']).is_file()
     return dict(series=sid,first=a['id'],second=b['id'],file=f['id'])
 
 def effect(d):
@@ -70,3 +76,5 @@ elif action=='seed':
 else:
     data=json.loads(manifest.read_text())
     assert effect(data)==(action=='assert'), 'unexpected extension effect'
+
+
