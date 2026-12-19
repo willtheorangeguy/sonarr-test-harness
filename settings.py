@@ -1,0 +1,4 @@
+APP="sonarr"
+PORT=8989
+API="v3"
+VERSION="4.0.20.3014"

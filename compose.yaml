@@ -1,0 +1,25 @@
+services:
+  app:
+    image: ${APP_IMAGE:-lscr.io/linuxserver/sonarr:latest@sha256:cc6192b35a9e29b784f7ea5f5d0aed048efbecc31289283c502814c51cb56ec7}
+    environment:
+      PUID: '1000'
+      PGID: '1000'
+      TZ: UTC
+    volumes: [config:/config, data:/data]
+  runner:
+    build: .
+    command: sleep infinity
+    volumes: [config:/config, data:/data, exchange:/exchange]
+  extension:
+    build: .
+    profiles: [integration]
+    command: python reference.py
+    volumes: [exchange:/exchange]
+networks:
+  default:
+    internal: true
+volumes:
+  config:
+  data:
+  exchange:
+
